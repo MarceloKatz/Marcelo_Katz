@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+// Clave pública de Web3Forms: el destino es el mail con el que se generó
+const WEB3FORMS_ACCESS_KEY = "c879515b-ef39-4a38-85cf-b6c5a102005d";
+
 export function ContactForm() {
   const [status, setStatus] = useState<"idle" | "sending" | "ok" | "error">("idle");
 
@@ -20,11 +23,22 @@ export function ContactForm() {
     try {
       const data = Object.fromEntries(formData);
 
-      // 1. Envío por la API interna (Resend)
-      let sent = await fetch("/api/contact", {
+      // 1. Envío directo desde el navegador a Web3Forms (el plan gratis no acepta llamadas desde servidor)
+      let sent = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
-        body: JSON.stringify(data),
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          subject: `[Web Marcelo Katz] Consulta de: ${data.name || "Usuario"}`,
+          from_name: "Web Marcelo Katz",
+          Nombre: data.name,
+          email: data.email,
+          Asunto: data.subject || "Consulta desde la Web",
+          Mensaje: data.message,
+        }),
       })
         .then((res) => res.ok)
         .catch(() => false);
