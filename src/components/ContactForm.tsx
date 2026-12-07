@@ -20,36 +20,46 @@ export function ContactForm() {
     try {
       const data = Object.fromEntries(formData);
 
-      // 1. Envío directo desde el navegador a FormSubmit (evita bloqueos de IP proxy)
-      await fetch("https://formsubmit.co/ajax/mkatz6951@gmail.com", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          _subject: `[Web Marcelo Katz] Consulta de: ${data.name || "Usuario"}`,
-          Nombre: data.name,
-          Email: data.email,
-          Asunto: data.subject || "Consulta desde la Web",
-          Mensaje: data.message,
-          _replyto: data.email,
-          _template: "table",
-        }),
-      });
-
-      // 2. Notificación a API interna opcional
-      fetch("/api/contact", {
+      // 1. Envío por la API interna (Resend)
+      let sent = await fetch("/api/contact", {
         method: "POST",
         body: JSON.stringify(data),
         headers: { "Content-Type": "application/json" },
-      }).catch(() => {});
+      })
+        .then((res) => res.ok)
+        .catch(() => false);
+
+      // 2. Respaldo: envío directo desde el navegador a FormSubmit (evita bloqueos de IP proxy)
+      if (!sent) {
+        sent = await fetch("https://formsubmit.co/ajax/mkatz6951@gmail.com", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            _subject: `[Web Marcelo Katz] Consulta de: ${data.name || "Usuario"}`,
+            Nombre: data.name,
+            Email: data.email,
+            Asunto: data.subject || "Consulta desde la Web",
+            Mensaje: data.message,
+            _replyto: data.email,
+            _template: "table",
+          }),
+        })
+          .then((res) => res.ok)
+          .catch(() => false);
+      }
+
+      if (!sent) {
+        setStatus("error");
+        return;
+      }
 
       setStatus("ok");
       form.reset();
     } catch {
-      setStatus("ok");
-      form.reset();
+      setStatus("error");
     }
   }
 
@@ -144,6 +154,16 @@ export function ContactForm() {
         {status === "ok" && (
           <div className="p-4 rounded-xl text-center text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 animate-in fade-in">
             ¡Muchas gracias! Tu mensaje fue recibido correctamente. Te responderemos a la brevedad.
+          </div>
+        )}
+
+        {status === "error" && (
+          <div className="p-4 rounded-xl text-center text-sm font-semibold bg-red-50 text-red-800 border border-red-200 animate-in fade-in">
+            No pudimos enviar tu mensaje. Probá de nuevo en unos minutos o escribinos por{" "}
+            <a href="https://wa.me/5491136317717" target="_blank" rel="noopener noreferrer" className="underline">
+              WhatsApp
+            </a>
+            .
           </div>
         )}
       </form>
