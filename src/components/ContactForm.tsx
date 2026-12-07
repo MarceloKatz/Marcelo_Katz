@@ -24,21 +24,19 @@ export function ContactForm() {
       const data = Object.fromEntries(formData);
 
       // 1. Envío directo desde el navegador a Web3Forms (el plan gratis no acepta llamadas desde servidor)
+      // Va como FormData (no JSON) para que el navegador no haga preflight CORS
+      const web3 = new FormData();
+      web3.append("access_key", WEB3FORMS_ACCESS_KEY);
+      web3.append("subject", `[Web Marcelo Katz] Consulta de: ${data.name || "Usuario"}`);
+      web3.append("from_name", "Web Marcelo Katz");
+      web3.append("Nombre", String(data.name));
+      web3.append("email", String(data.email));
+      web3.append("Asunto", String(data.subject || "Consulta desde la Web"));
+      web3.append("Mensaje", String(data.message));
+
       let sent = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          access_key: WEB3FORMS_ACCESS_KEY,
-          subject: `[Web Marcelo Katz] Consulta de: ${data.name || "Usuario"}`,
-          from_name: "Web Marcelo Katz",
-          Nombre: data.name,
-          email: data.email,
-          Asunto: data.subject || "Consulta desde la Web",
-          Mensaje: data.message,
-        }),
+        body: web3,
       })
         .then((res) => res.ok)
         .catch(() => false);
